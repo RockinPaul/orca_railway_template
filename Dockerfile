@@ -4,9 +4,9 @@
 # installs the published .deb and runs its headless plain-Node `orca serve` mode.
 FROM debian:13-slim
 
-ARG ORCA_VERSION=1.4.261
-ARG ORCA_SHA256_AMD64=86755b4c6e7e25d2ef4aadd5d2508bf52520d15f8ef45fa99e74cec7431e5c1c
-ARG ORCA_SHA256_ARM64=d1462086cb0aef7fade8983011642ae38adc08ebe54dc54d8f5d4a03b0b342bc
+ARG ORCA_VERSION=1.4.287
+ARG ORCA_SHA256_AMD64=82c32d52a48053d8fa4f9e6572ffc7215ec5e686893d071c345f0b803fe8a99a
+ARG ORCA_SHA256_ARM64=f6ff8b024e45abcbb1600f0dff108e9df7b9b5628dde6d7e586105bb555d3166
 ARG TARGETARCH
 
 # The .deb still pulls the GTK/X stack: Orca's package includes its desktop app,
