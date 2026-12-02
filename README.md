@@ -10,7 +10,7 @@ stays awake. Pair your desktop, browser or phone to it.
 
 | Service | Base | Public | Role |
 |---|---|---|---|
-| `orca` | `debian:13-slim` + `orca-ide` 1.4.261 | **yes** | The runtime server, with `/data` as its home. |
+| `orca` | `debian:13-slim` + `orca-ide` 1.4.287 | **yes** | The runtime server, with `/data` as its home. |
 
 One service, no gateway: Orca serves plain HTTP and WebSocket on a port it takes from the
 environment, which is what Railway's edge expects. Upstream publishes desktop packages rather than a
@@ -71,7 +71,7 @@ as the access boundary.
 
 Agents in this workspace run commands, so the blast radius is a shell.
 
-Version 1.4.261 checks the TCP peer's source address before HTTP/WebSocket parsing.
+Since 1.4.261, Orca checks the TCP peer's source address before HTTP/WebSocket parsing.
 The template's custom `wss://$RAILWAY_PUBLIC_DOMAIN` advertisement already opts into public
 sources, so no blanket `--allow-public` flag is added. `Origin` and `X-Forwarded-For` are not the
 TCP peer; `--refuse-public` is therefore not a login gate behind a reverse proxy. A real isolated
@@ -108,6 +108,22 @@ agent sessions. Files on the volume are untouched.
   The `wss://` form drops the port and uses TLS.
 
 ## Upgrading Orca
+
+### 1.4.287 (2026-12-02)
+
+From a 1.4.261 deployment this is an ordinary redeploy: the wrapper is unchanged, so the platform's
+normal stop releases the lock and the new container takes over the same profile. A local
+Linux/amd64 rehearsal upgraded a 1.4.261 volume in place: the old pairing credential still
+answered `e2ee_authenticated` (a tampered one `unauthorized`, plaintext auth closed with 4001),
+files survived, and the server ran as UID 1000 from `/data/home`. The first 1.4.287 boot prints a
+**new** pairing URL with the same server key; the old URL keeps working, and the new one stays the
+same on later replacements. Upstream's 26 releases since 1.4.261 change the app, agents and
+pairing UX; their upgrade notes concern Codex history sharing, Hermes 0.23+ and the default
+browser identity, nothing in `orca serve` or the profile layout this template relies on.
+
+Each new build unpacks its own `orcad` runtime under `/data/home/.config/orca/orcad-artifacts`
+(about 74 MB for the build plus a 122 MB Node runtime) and the previous one stays there, so the
+profile grew from 193 MB to 480 MB in this upgrade. Watch volume usage across many upgrades.
 
 ### First upgrade from the old wrapper
 
