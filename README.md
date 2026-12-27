@@ -50,9 +50,18 @@ boot and prints the pairing URL to the deploy log.
    orca skills install --skill orca-cli --skill orchestration
    ```
 
-**The pairing URL is the credential.** Anyone who has it controls this runtime. It is stable across
-redeploys because it lives on the volume, so treat it like a password and do not paste it anywhere
-public.
+**The pairing URL is the credential.** Anyone who has it controls this runtime, so treat it like a
+password and do not paste it anywhere public. A device that has paired stays paired across
+redeploys, because the server key and the device registry live on the volume. The link itself is
+not stable: since 1.4.322 every start prints a fresh one, and a link from an earlier deploy log that
+no device ever used is refused. Take it from the newest log, or mint one without a restart from
+`railway ssh`:
+
+```
+orca pair --address "wss://$RAILWAY_PUBLIC_DOMAIN"
+orca pair devices --environment local
+orca pair revoke <id> --environment local
+```
 
 ## Security
 
@@ -108,6 +117,38 @@ agent sessions. Files on the volume are untouched.
   The `wss://` form drops the port and uses TLS.
 
 ## Upgrading Orca
+
+### 1.4.322 (2026-12-27)
+
+From a 1.4.287 deployment this is an ordinary redeploy; the wrapper and entrypoint are unchanged.
+Rehearsed on Railway with a one-click copy of the published template: a 1.4.287 server with a
+paired client, a registered repository, a worktree and a global npm package was moved to this
+version in place. The credential paired on 1.4.287 still answered `e2ee_authenticated` and
+`status.get` reported 1.4.322; a tampered one got `unauthorized` and close code 4001, plaintext
+auth 4001. The files, repository, worktree and npm package were all there, and the server ran as
+UID 1000 from `/data/home`. A separate first boot on 1.4.322 paired the real CLI as a remote client
+and created a repository, a worktree and a terminal through it.
+
+Three things in upstream's 33 releases since 1.4.287 touch what this template relies on:
+
+- **Device tokens are stored hashed.** The first 1.4.322 start rewrites `orca-devices.json` with
+  `tokenHash` in place of `token`. 1.4.287 cannot match a hashed row, so downgrading only the image
+  locks every paired device out. Roll back by restoring a pre-upgrade volume backup together with
+  the old image, or pair again.
+- **Unused pairing links no longer survive a restart.** Because the token is not kept, a start
+  cannot print the previous link again and replaces it. Measured: a link printed by one start and
+  never used was refused with `unauthorized` after the next redeploy, while both links that a
+  client had used kept working through the upgrade and two container replacements.
+- **`orca pair` works on a headless server.** It mints a link without a restart, and
+  `orca pair devices` / `orca pair revoke` list and remove paired devices.
+
+Upstream can now update a server from a paired desktop, but only one started with `--supervise`.
+This template does not pass it, so the version stays the one the image pins. The legacy
+`e2ee_hello` handshake is still accepted on direct connections, the `serve` flags the entrypoint
+uses are unchanged, and the package's dependency list is identical.
+
+The profile grew from 296 MB to 385 MB: the 1.4.287 `orcad` build stays under
+`orcad-artifacts` beside the new one.
 
 ### 1.4.287 (2026-12-02)
 
