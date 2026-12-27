@@ -2,7 +2,7 @@
 
 [Orca](https://github.com/stablyai/orca) is an agent development environment: worktrees, terminals
 and long-running coding-agent sessions in one workspace. This template deploys a **Remote Orca
-Server** — Orca 1.4.287 running headless on Railway — so that workspace lives on a machine that
+Server** — Orca 1.4.322 running headless on Railway — so that workspace lives on a machine that
 stays awake, and you pair your desktop, browser or phone to it.
 
 ## About Hosting Orca
@@ -44,22 +44,23 @@ agent accounts and configuration — across redeploys.
 
 One service builds from this template's repository:
 
-- **orca** — `debian:13-slim` with `orca-ide` 1.4.287 installed from the upstream `.deb`, checked
+- **orca** — `debian:13-slim` with `orca-ide` 1.4.322 installed from the upstream `.deb`, checked
   against a pinned SHA-256 for each architecture. It serves HTTP and WebSocket on port 8080, answers
   the platform health check on `/`, and mounts a volume at `/data`.
 
 The service's home directory is on that volume, set in `/etc/passwd` rather than only in the
 environment, because the entrypoint drops privileges and that resets `HOME` from the passwd entry.
-This is what makes the pairing identity stable: without it every redeploy mints a new one and the
-URL you saved stops working.
+This is what keeps paired devices paired: without it every redeploy mints a new identity and every
+device has to pair again.
 
 The address clients dial is derived at boot as `wss://$RAILWAY_PUBLIC_DOMAIN`. Orca advertises
 whatever address it is given verbatim, and a bare hostname produces a `ws://host:8080` URL that
 Railway's edge — TLS on 443 only — cannot serve.
 
-**First run:** open the service's deploy logs and find the `Web client URL` and `Pairing URL` lines.
-Open the web client in a browser, or paste the pairing URL into Orca desktop under *Settings →
-Remote Orca Servers → Add Server*. Install the agents you want from a shell on the service
+**First run:** open the service's newest deploy logs and find the `Web client URL` and `Pairing URL`
+lines. Open the web client in a browser, or paste the pairing URL into Orca desktop under *Settings →
+Remote Orca Servers → Add Server*. Every start prints a fresh link and an unused one from an
+earlier log stops working; devices that have paired stay paired. Install the agents you want from a shell on the service
 (`orca account add --agent claude`), because the remote client disables *Add account*.
 
 **The pairing URL is the credential for this deployment.** Anyone who has it controls the workspace,
@@ -82,6 +83,8 @@ Follow the [first-upgrade and rollback runbook](https://github.com/RockinPaul/or
 On first start, upstream converts the legacy chat journal into a separate database; chats,
 pairing, files and settings carry over. Downgrading only the image afterwards hides chats created
 after the upgrade, so roll back by restoring the pre-upgrade backup together with the old image.
+From 1.4.322 the device registry holds hashed tokens that an older image cannot match, so the same
+rule keeps paired devices working.
 
 Two limits are worth knowing. Running sessions end when the service redeploys, because a redeploy
 replaces the container — files on the volume survive, terminals and agent sessions do not. And
